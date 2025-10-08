@@ -8,8 +8,7 @@ const AdminStudents = () => {
   useEffect(() => {
     const fetchStudents = async () => {
       try {
-       const response = await axios.get("http://localhost:5000/api/admin-students/studentsByBus");
-
+        const response = await axios.get("http://localhost:5000/api/admin-students/studentsByBus");
         setStudentsByBus(response.data || {});
       } catch (err) {
         console.error("Error fetching students:", err);
@@ -18,13 +17,26 @@ const AdminStudents = () => {
     fetchStudents();
   }, []);
 
+  // ✅ Fixed remove logic
   const handleRemove = async (busNumber, studentId) => {
+    if (!window.confirm("Are you sure you want to remove this student?")) return;
+
     try {
-      await axios.delete(`http://localhost:5000/api/admin/students/${studentId}`);
-      const updatedBus = (studentsByBus[busNumber] || []).filter(s => s.id !== studentId);
-      setStudentsByBus({ ...studentsByBus, [busNumber]: updatedBus });
+      // use correct backend route (matches your Express router)
+      await axios.delete(`http://localhost:5000/api/admin-students/students/${studentId}`);
+
+      // instantly update UI
+      setStudentsByBus((prev) => {
+        const updated = { ...prev };
+        updated[busNumber] = updated[busNumber].filter((s) => s.id !== studentId);
+        if (updated[busNumber].length === 0) delete updated[busNumber];
+        return updated;
+      });
+
+      alert("✅ Student removed successfully!");
     } catch (err) {
       console.error("Error removing student:", err);
+      alert("❌ Failed to remove student.");
     }
   };
 
